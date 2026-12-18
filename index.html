@@ -1,0 +1,2434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Rainy Night Café · Pomodoro</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --night: #05081a;
+      --sky: #172044;
+      --wood: #4a3022;
+      --wood2: #6b4630;
+      --warm: #ffcf6b;
+      --orange: #e8913a;
+      --rain: #7fb2ff;
+      --ink: #f4e9d0;
+      --line: #2d3a78;
+    }
+    * { box-sizing: border-box; border-radius: 0; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; background: var(--night); color: var(--ink);
+      font-family: "Galmuri11", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      display: grid; place-items: center; overflow: hidden;
+    }
+
+    /* 카페 전체 장면 (16:9, 화면에 맞춰 커져요) */
+    .stage {
+      position: relative; width: min(100vw, 177.78vh); aspect-ratio: 16 / 9;
+      container-type: inline-size; overflow: hidden; background: #2b1e2d;
+    }
+    .stage > * { position: absolute; }
+
+    .wall { left: 0; top: 0; width: 100%; height: 36cqw; background: #2b1e2d; }
+    .wainscot { left: 0; top: 30cqw; width: 100%; height: 6cqw; background: #3d2a3a; border-top: .6cqw solid #5a3a26; }
+    .floor {
+      left: 0; top: 36cqw; width: 100%; height: 20.4cqw;
+      background: repeating-linear-gradient(#3a281c 0 2.6cqw, #2c1d14 2.6cqw 2.9cqw);
+    }
+
+    .window {
+      left: 6cqw; top: 4cqw; width: 44cqw; height: 25cqw; z-index: 1; overflow: hidden;
+      background: var(--sky); border: .8cqw solid var(--wood); box-shadow: 0 0 0 .4cqw var(--night);
+    }
+    .mullion { position: absolute; background: var(--wood); z-index: 3; }
+    .mullion.v { left: 50%; top: 0; width: .8cqw; height: 100%; transform: translateX(-50%); }
+    .mullion.h { top: 50%; left: 0; height: .8cqw; width: 100%; transform: translateY(-50%); }
+    .sill { left: 4.5cqw; top: 29cqw; width: 47cqw; height: 1.8cqw; z-index: 2; background: var(--wood2); border-top: .4cqw solid #8a5a3a; }
+
+    .drop {
+      position: absolute; top: -2cqw; width: .25cqw; height: 1.4cqw; z-index: 1;
+      background: var(--rain); opacity: .7; animation: fall linear infinite;
+    }
+    @keyframes fall { to { transform: translateY(30cqw); } }
+    .light { position: absolute; width: .7cqw; height: .7cqw; background: var(--warm); opacity: .8; animation: blink 3s steps(2) infinite; }
+    @keyframes blink { 50% { opacity: .25; } }
+
+    /* 천장 조명 */
+    .lamp { top: 0; width: 4cqw; margin-left: -2cqw; z-index: 2; }
+    .lamp::before { content: ""; position: absolute; left: 50%; top: 0; width: .25cqw; height: var(--h); background: var(--night); }
+    .lamp b {
+      position: absolute; left: 0; top: var(--h); width: 100%; height: 2.4cqw; background: var(--warm);
+      clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%);
+    }
+    .lamp::after {
+      content: ""; position: absolute; left: 50%; top: calc(var(--h) + 1.5cqw); width: 22cqw; height: 22cqw;
+      transform: translate(-50%, -30%); pointer-events: none;
+      background: radial-gradient(circle, rgba(255, 207, 107, .26), transparent 65%);
+    }
+
+    .sprite { z-index: 3; }
+    .sprite svg { display: block; width: 100%; height: auto; }
+
+    .steam { z-index: 4; left: 14.2cqw; bottom: 13.4cqw; width: 3cqw; height: 1cqw; }
+    .steam span {
+      position: absolute; bottom: 0; width: .6cqw; height: .6cqw; background: #e8e2d6; opacity: 0;
+      animation: steam 2.4s steps(6) infinite;
+    }
+    .steam span:nth-child(1) { left: 0; }
+    .steam span:nth-child(2) { left: 1.2cqw; animation-delay: .8s; }
+    .steam span:nth-child(3) { left: 2.4cqw; animation-delay: 1.6s; }
+    @keyframes steam {
+      0% { transform: translateY(0); opacity: 0; }
+      20% { opacity: .8; }
+      100% { transform: translateY(-3cqw); opacity: 0; }
+    }
+
+    /* 칠판 메뉴판 (타이머) */
+    .board {
+      left: 56cqw; top: 3cqw; width: 38cqw; z-index: 5; padding: 1.4cqw 1.6cqw; text-align: center;
+      background: #1f2d2a; border: .8cqw solid var(--wood2);
+      box-shadow: 0 0 0 .4cqw var(--night), .6cqw .6cqw 0 .4cqw var(--night);
+    }
+    .b-title { margin: 0; font-size: clamp(10px, 1.5cqw, 24px); color: #bfe3c6; }
+    .tabs, .actions { display: flex; gap: 1cqw; margin: .9cqw 0; }
+    .tabs > *, .actions > * { flex: 1; }
+    .px-btn {
+      font: inherit; font-size: clamp(10px, 1.4cqw, 22px); padding: .7cqw 1cqw; cursor: pointer;
+      color: #1a1020; background: var(--orange); border: .35cqw solid var(--night); box-shadow: .35cqw .35cqw 0 var(--night);
+    }
+    .px-btn:active { transform: translate(.35cqw, .35cqw); box-shadow: none; }
+    .px-btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+    .px-btn.tab { background: var(--line); color: var(--ink); }
+    .px-btn.tab.active { background: var(--warm); color: #1a1020; }
+    .px-btn.sub { background: #c9d3ff; }
+    .time {
+      font-family: "Press Start 2P", monospace; font-size: clamp(18px, 6cqw, 90px);
+      color: var(--warm); margin: 1cqw 0 .4cqw;
+    }
+    .status { margin: 0 0 .6cqw; font-size: clamp(10px, 1.3cqw, 20px); min-height: 1.5em; }
+    .count { margin: .6cqw 0 0; color: #9fb0e8; font-size: clamp(10px, 1.2cqw, 18px); }
+
+    /* 라디오 패널 (소리) */
+    .radio {
+      left: 8cqw; top: 31.8cqw; width: 24cqw; z-index: 5; padding: .9cqw 1cqw;
+      background: #3d2a3a; border: .5cqw solid var(--wood2);
+      box-shadow: 0 0 0 .3cqw var(--night), .5cqw .5cqw 0 .3cqw var(--night);
+    }
+    .radio p { margin: 0 0 .6cqw; text-align: center; color: #bfe3c6; font-size: clamp(9px, 1.2cqw, 18px); }
+    .radio .row { display: flex; gap: .6cqw; }
+    .radio .row > * { flex: 1; }
+    .snd {
+      font: inherit; font-size: clamp(9px, 1.05cqw, 16px); padding: .5cqw .3cqw; cursor: pointer;
+      color: var(--ink); background: var(--line); border: .3cqw solid var(--night);
+    }
+    .snd.on { background: var(--warm); color: #1a1020; }
+    .snd:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+    .vol { width: 100%; margin: .8cqw 0 0; accent-color: var(--orange); }
+
+    .yt-row { display: flex; gap: .6cqw; margin-top: .7cqw; }
+    .yt-in {
+      flex: 1; min-width: 0; font: inherit; font-size: clamp(9px, 1cqw, 15px); padding: .4cqw .6cqw;
+      color: var(--ink); background: #1f1420; border: .3cqw solid var(--night);
+    }
+    .yt-in::placeholder { color: #8a7a92; }
+    .yt-btn { flex: 0 0 5.5cqw; }
+    .yt-wrap { position: fixed; right: 0; bottom: 0; width: 200px; height: 200px; opacity: .01; pointer-events: none; z-index: -1; }
+
+    /* 집중 기록판 */
+    .rec-toggle {
+      width: 100%; font: inherit; font-size: clamp(10px, 1.35cqw, 21px); color: #9fb0e8;
+      background: transparent; border: 0; cursor: pointer; padding: .3cqw 0;
+    }
+    .rec-toggle:hover { color: var(--ink); }
+    .rec-toggle:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+    .rec-n { color: var(--warm); }
+    .record {
+      display: grid; grid-template-columns: 1.25fr 1fr; gap: 1.2cqw; text-align: left;
+      margin-top: .8cqw; padding-top: .8cqw; border-top: .3cqw dashed #3f5a50;
+    }
+    .record[hidden] { display: none; }
+    .rec-lines p { margin: 0 0 .7cqw; font-size: clamp(9px, 1.2cqw, 19px); color: var(--ink); }
+    .rec-lines b { color: var(--warm); }
+    .dot { display: inline-block; width: .9cqw; height: .9cqw; margin-right: .6cqw; }
+    .dot.r { background: #e0513f; }
+    .dot.y { background: var(--warm); }
+    .dot.w { background: #ece6d8; }
+    .rec-graph { display: flex; align-items: flex-end; justify-content: space-between; height: 8cqw; }
+    .bar { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; flex: 1; height: 100%; }
+    .bar i {
+      display: block; width: 1.6cqw; min-height: .3cqw;
+      background: repeating-linear-gradient(to top, var(--warm) 0 .6cqw, transparent .6cqw .8cqw);
+    }
+    .bar.today i { background: repeating-linear-gradient(to top, #8fe3b5 0 .6cqw, transparent .6cqw .8cqw); }
+    .bar .n { font-size: clamp(8px, .95cqw, 15px); color: #9fb0e8; margin-bottom: .2cqw; }
+    .bar .d { font-size: clamp(8px, .95cqw, 15px); color: var(--ink); margin-top: .3cqw; }
+    .bar.today .d { color: #8fe3b5; }
+
+    .bar.future .d { opacity: .4; }
+
+    /* 창밖 구름 */
+    .cloud {
+      position: absolute; left: 0; z-index: 0; opacity: .7; pointer-events: none;
+      animation: drift linear infinite; will-change: transform;
+    }
+    .cloud svg { display: block; width: 100%; height: auto; }
+    @keyframes drift {
+      from { transform: translateX(-20cqw); }
+      to { transform: translateX(48cqw); }
+    }
+    @media (prefers-reduced-motion: reduce) { .cloud { animation: none; } }
+
+    /* 고양이 움직임 */
+    .sprite.asleep svg { animation: breathe 4.2s ease-in-out var(--d, 0s) infinite; transform-origin: 50% 100%; }
+    .stage.paused .sprite.asleep svg { animation-play-state: paused; }
+    .sprite.stretch svg { animation: stretch 1.3s ease-out var(--sd, 0s) both; transform-origin: 50% 100%; }
+    @keyframes breathe {
+      0%, 100% { transform: scale(1, 1); }
+      50% { transform: scale(1.012, 1.03); }
+    }
+    @keyframes stretch {
+      0% { transform: scale(1, 1); }
+      25% { transform: scale(1.1, .88); }
+      60% { transform: scale(.92, 1.14); }
+      100% { transform: scale(1, 1); }
+    }
+    @media (prefers-reduced-motion: reduce) { .sprite svg { animation: none !important; } }
+
+    /* 천장 조명 숨쉬기 */
+    .lamp::after { animation: glow var(--glow, 10s) ease-in-out var(--glow-delay, 0s) infinite; }
+    .lamp b { animation: shade var(--glow, 10s) ease-in-out var(--glow-delay, 0s) infinite; }
+    @keyframes glow {
+      0%, 100% { opacity: .65; }
+      50% { opacity: 1; }
+    }
+    @keyframes shade {
+      0%, 100% { filter: brightness(.94); }
+      50% { filter: brightness(1.05); }
+    }
+    @media (prefers-reduced-motion: reduce) { .lamp::after, .lamp b { animation: none; } }
+
+    /* 밤 분위기 그림자 */
+    .shade {
+      left: 0; top: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none;
+      background: radial-gradient(ellipse at 40% 45%, transparent 50%, rgba(5, 8, 26, .6));
+    }
+  /* 그래프 막대 (블록 개수 x 블록 크기) */
+    .bar i {
+      --blk: .8cqw;
+      height: calc(var(--b, 0) * var(--blk));
+      background: repeating-linear-gradient(to top, var(--warm) 0 calc(var(--blk) * .75), transparent calc(var(--blk) * .75) var(--blk));
+    }
+    .bar.today i {
+      background: repeating-linear-gradient(to top, #8fe3b5 0 calc(var(--blk) * .75), transparent calc(var(--blk) * .75) var(--blk));
+    }
+
+    /* 휴대폰 세로 화면: 장면은 위에, 칠판과 라디오는 아래에 크게 */
+    @media (max-aspect-ratio: 1/1) {
+      html, body { height: auto; }
+      body { display: block; overflow-x: hidden; overflow-y: auto; min-height: 100vh; }
+
+      .stage {
+        width: 100vw; aspect-ratio: auto; height: auto; overflow: visible; background: var(--night);
+        display: flex; flex-direction: column; align-items: center; padding-bottom: 4vw;
+      }
+      .shade { height: 56.25cqw; }
+
+      .board {
+        position: relative; left: auto; top: auto; width: 94cqw; margin-top: 58cqw; padding: 3.5cqw 4cqw;
+        border-width: 1.6cqw;
+        box-shadow: 0 0 0 .8cqw var(--night), 1.2cqw 1.2cqw 0 .8cqw var(--night);
+      }
+      .b-title { font-size: 4.6cqw; padding-bottom: 2cqw; border-bottom-width: .6cqw; }
+      .tabs, .actions { gap: 2cqw; margin: 2.5cqw 0 1.5cqw; }
+      .px-btn {
+        font-size: 3.8cqw; padding: 3cqw 1.5cqw; border-width: .9cqw;
+        box-shadow: inset .7cqw .7cqw 0 rgba(255, 255, 255, .4), inset -.7cqw -.7cqw 0 rgba(0, 0, 0, .25), 1cqw 1cqw 0 var(--night);
+      }
+      .px-btn:active, .px-btn.tab.active {
+        transform: translate(1cqw, 1cqw);
+        box-shadow: inset .7cqw .7cqw 0 rgba(0, 0, 0, .3), inset -.7cqw -.7cqw 0 rgba(255, 255, 255, .2);
+      }
+      .px-btn.primary { font-size: 4.6cqw; padding: 3.4cqw; }
+      .time { font-size: 13cqw; margin: 3cqw 0 1.5cqw; text-shadow: .8cqw .8cqw 0 #0e1714; }
+      .status { font-size: 3.7cqw; margin-bottom: 2cqw; }
+
+      .rec-toggle { font-size: 3.6cqw; padding: 2cqw 0; }
+      .record { gap: 4cqw; margin-top: 2cqw; padding-top: 2.5cqw; border-top-width: .6cqw; }
+      .rec-lines p { font-size: 3.3cqw; margin-bottom: 2.2cqw; }
+      .dot { width: 2.4cqw; height: 2.4cqw; margin-right: 1.6cqw; }
+      .rec-graph { height: 31cqw; }
+      .bar i { --blk: 2.1cqw; width: 4cqw; min-height: .8cqw; }
+      .bar .n, .bar .d { font-size: 3cqw; }
+
+      .radio {
+        position: relative; left: auto; top: auto; width: 94cqw; margin-top: 4cqw; padding: 3cqw;
+        border-width: 1.2cqw;
+        box-shadow: 0 0 0 .6cqw var(--night), 1cqw 1cqw 0 .6cqw var(--night);
+      }
+      .radio .row { gap: 2cqw; }
+      .snd { font-size: 3.7cqw; padding: 3cqw 1cqw; border-width: .8cqw; }
+      .vol { margin-top: 3.5cqw; height: 7cqw; }
+    }
+  /* 장면 상자: 항상 16:9 크기라서 바닥 기준 위치가 고정돼요 */
+    .scene { left: 0; top: 0; width: 100%; height: 56.25cqw; z-index: 3; pointer-events: none; }
+    .scene > * { position: absolute; }
+  /* 탭 버튼 한 줄로 */
+    .tabs .px-btn {
+      white-space: nowrap;
+      font-size: clamp(9px, 1.2cqw, 19px);
+      padding: .8cqw .3cqw;
+    }
+    @media (max-aspect-ratio: 1/1) {
+      .tabs .px-btn { font-size: 3.3cqw; padding: 2.5cqw .6cqw; }
+    }
+  /* 창밖 분위기 이벤트 */
+
+    .walker { position: absolute; left: 0; bottom: .4cqw; width: 6.7cqw; z-index: 2; pointer-events: none; }
+    .walker svg { display: block; width: 100%; height: auto; }
+
+    .flash-sky { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: #cfe0ff; opacity: 0; z-index: 2; pointer-events: none; }
+    .flash-room { left: 0; top: 0; width: 100%; height: 56.25cqw; z-index: 4; background: #c8d7ff; opacity: 0; pointer-events: none; }
+
+    .street-glow {
+      position: absolute; bottom: 0; width: 16cqw; height: 9cqw; z-index: 0; pointer-events: none;
+      background: radial-gradient(ellipse at 50% 100%, rgba(255, 196, 110, .3), transparent 70%);
+      animation: streetGlow 12s ease-in-out infinite;
+    }
+    @keyframes streetGlow { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+  /* 고양이 일상: 돌아눕기 */
+    .sprite.flip svg { scale: -1 1; }
+    .sprite.turn svg { animation: turn .9s ease-in-out both; transform-origin: 50% 100%; }
+    @keyframes turn {
+      0% { transform: scale(1, 1); }
+      40% { transform: scale(.94, 1.04); }
+      100% { transform: scale(1, 1); }
+    }
+  /* 카페 손님: 서서히 나타나고 사라져요 */
+    .customer { opacity: 0; transform: translateY(.8cqw); transition: opacity 2.4s ease, transform 2.4s ease; }
+    .customer.here { opacity: 1; transform: none; }
+    @media (prefers-reduced-motion: reduce) { .customer { transition-duration: .01s; } }
+  </style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <div class="wall"></div>
+    <div class="wainscot"></div>
+    <div class="floor"></div>
+    <div class="window" id="window"><i class="mullion v"></i><i class="mullion h"></i></div>
+    <div class="sill"></div>
+
+    <div class="lamp" style="left: 16cqw; --h: 6cqw; --glow: 9s; --glow-delay: -2s;"><b></b></div>
+    <div class="lamp" style="left: 40cqw; --h: 10cqw; --glow: 12s; --glow-delay: -7s;"><b></b></div>
+    <div class="lamp" style="left: 53cqw; --h: 4cqw; --glow: 15s; --glow-delay: -4s;"><b></b></div>
+
+    <div class="scene" id="scene"><div class="steam"><span></span><span></span><span></span></div></div>
+
+    <section class="board">
+      <p class="b-title">Meow! What can I get you today?</p>
+      <div class="tabs">
+        <button class="px-btn tab" id="tabFocus25" type="button">Focus 25m</button>
+        <button class="px-btn tab" id="tabFocus50" type="button">Focus 50m</button>
+        <button class="px-btn tab" id="tabBreak" type="button">Break 5m</button>
+      </div>
+      <div class="time" id="time">25:00</div>
+      <p class="status" id="status"></p>
+      <div class="actions">
+        <button class="px-btn" id="startBtn" type="button">Start</button>
+        <button class="px-btn sub" id="resetBtn" type="button">Reset</button>
+      </div>
+      <button class="rec-toggle" id="recToggle" type="button" aria-expanded="false">
+        <span id="recSign">[+]</span> TODAY’S PROGRESS <span class="rec-n">(<span id="done">0</span>)</span>
+      </button>
+      <div class="record" id="record" hidden>
+        <div class="rec-lines">
+          <p><i class="dot r"></i>Completed <b id="recSessions">0</b> <span id="recSessionsWord">sessions</span></p>
+          <p><i class="dot y"></i>Focus time <b id="recFocus">0</b> min</p>
+          <p><i class="dot w"></i>Break time <b id="recBreak">0</b> min</p>
+        </div>
+        <div class="rec-graph" id="recGraph" aria-label="Focus sessions this week"></div>
+      </div>
+    </section>
+
+    <section class="radio">
+      <div class="row">
+        <button class="snd" id="lofiBtn" type="button">Play Lofi</button>
+        <button class="snd" id="nextBtn" type="button">Next Track</button>
+      </div>
+      <input class="vol" id="vol" type="range" min="0" max="100" value="40" aria-label="Volume">
+    </section>
+
+    <div class="shade"></div>
+  </div>
+
+  <script src="playlist.js"></script>
+  <div class="yt-wrap"><div id="ytBox"></div></div>
+
+  <script>
+    // ---------- 도트 그림 (글자 한 칸 = 픽셀 한 칸) ----------
+    // 고양이: k 몸 색, g 밝은 부분, y 눈, p 코, o 주황 무늬, w 흰 무늬
+    const CAT_SIT = [
+      "...k........k...",
+      "...kk......kk...",
+      "..kggggggggggk..",
+      "..kkkkkkkkkkkk..",
+      "..kkykkkkkkykk..",
+      "..kkkkkppkkkkk..",
+      "...kkkkkkkkkk...",
+      "...kkkkkkkkkk...",
+      "..kkkkkkkkkkkk..",
+      "..kkkkkkkkkkkk.k",
+      "..kkkkkkkkkkkk.k",
+      "..kkkkkkkkkkkkkk",
+      "..kkkkkkkkkkkkkk"
+    ];
+
+    const CAT_LOAF = [
+      "..k..........k..",
+      "..kk........kk..",
+      ".kkkkkkkkkkkkkk.",
+      ".kkkykkkkkkykkk.",
+      ".kkkkkkppkkkkkk.",
+      "kkkkkkkkkkkkkkkk",
+      "kkkkkkkkkkkkkkkk",
+      ".kkkkkkkkkkkkkk."
+    ];
+
+    // 삼색냥: 검정 몸에 주황/흰 무늬를 덧칠해요
+    function patch(grid, x0, y0, x1, y1, ch) {
+      return grid.map(function (row, y) {
+        return [...row].map(function (c, x) {
+          return c === "k" && x >= x0 && x <= x1 && y >= y0 && y <= y1 ? ch : c;
+        }).join("");
+      });
+    }
+    const CAT_CALICO = patch(patch(CAT_LOAF, 9, 1, 14, 4, "o"), 0, 5, 7, 7, "w");
+
+    const PEDESTAL = "........ssss........";
+    const TABLE = [
+      "hhhhhhhhhhhhhhhhhhhh",
+      "tttttttttttttttttttt",
+      "ssssssssssssssssssss",
+      PEDESTAL, PEDESTAL, PEDESTAL, PEDESTAL, PEDESTAL, PEDESTAL, PEDESTAL,
+      "......ssssssss......",
+      "......ssssssss......",
+      "....ssssssssssss...."
+    ];
+
+    const CHAIR = [
+      "cccccccc", "c.cccc.c", "cccccccc", "c......c", "cccccccc",
+      "cccccccc", "c......c", "c......c", "c......c", "cc....cc"
+    ];
+
+    const CUP = [
+      ".wwwwwwww..",
+      ".wwwwwwwwww",
+      ".wwwwwwww.w",
+      ".wwwwwwwwww",
+      "..dwwwwwd..",
+      "...dddddd.."
+    ];
+
+    // 색 팔레트 (x는 눈 감았을 때의 색)
+    const PAL = {
+      black:  { k: "#15141a", g: "#34324a", y: "#ffd23f", p: "#e58aa0", x: "#4a4863" },
+      cheese: { k: "#e8913a", g: "#f5b66a", y: "#3d7a3a", p: "#e58aa0", x: "#8a4a1a" },
+      calico: { k: "#1c1a22", o: "#e8913a", w: "#f1eadb", g: "#34324a", y: "#3d7a3a", p: "#e58aa0", x: "#4a3022" },
+      table:  { h: "#a8734a", t: "#8a5a3a", s: "#4a3022" },
+      chair:  { c: "#7a3b3b" },
+      cup:    { w: "#ece6d8", d: "#b3ab9a" }
+    };
+
+    // 그림 목록을 SVG 네모들로 바꿔서 그리기
+    function drawSprite(element, rows, pal, awake) {
+      let rects = "";
+
+      rows.forEach(function (row, y) {
+        for (let x = 0; x < row.length; x++) {
+          let key = row[x];
+          if (key === ".") continue;
+          if (key === "y" && !awake) key = "x";  // 자는 동안은 눈을 감아요
+          rects += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="' + pal[key] + '"/>';
+        }
+      });
+
+      element.innerHTML =
+        '<svg viewBox="0 0 ' + rows[0].length + " " + rows.length + '" shape-rendering="crispEdges">' + rects + "</svg>";
+    }
+
+    // 장면에 놓을 것들: [그림, 색, 왼쪽, 바닥에서 높이, 너비, 고양이인가요?]  (단위: cqw)
+    const ITEMS = [
+      [TABLE, "table", 8, 3, 16, false],
+      [TABLE, "table", 34, 6, 16, false],
+      [TABLE, "table", 66, 2, 20, false],
+      [CHAIR, "chair", 2, 3, 6, false],
+      [CHAIR, "chair", 51, 6, 6, false],
+      [CHAIR, "chair", 87, 2, 6, false],
+      [CUP, "cup", 13.8, 11, 4.4, false],
+      [CAT_LOAF, "black", 14, 27.25, 9, true],    // 창가의 검은 고양이
+      [CAT_SIT, "cheese", 38.5, 14, 7, true],     // 테이블 위 치즈냥
+      [CAT_CALICO, "calico", 71, 12, 9, true],    // 테이블 위 삼색냥
+      [CAT_LOAF, "cheese", 58, 1.5, 8, true]      // 바닥의 치즈냥
+    ];
+
+    const stage = document.getElementById("stage");
+    const cats = [];
+
+    ITEMS.forEach(function (item) {
+      const el = document.createElement("div");
+      el.className = "sprite";
+      el.style.left = item[2] + "cqw";
+      el.style.bottom = item[3] + "cqw";
+      el.style.width = item[4] + "cqw";
+      document.getElementById("scene").appendChild(el);
+      drawSprite(el, item[0], PAL[item[1]], false);
+
+      if (item[5]) {
+        cats.push({ el: el, grid: item[0], pal: PAL[item[1]] });
+      }
+    });
+
+    // 고양이들 깨우기/재우기
+    function setCatsAwake(awake) {
+      cats.forEach(function (cat) {
+        drawSprite(cat.el, cat.grid, cat.pal, awake);
+      });
+    }
+
+    // 창밖의 비와 멀리 보이는 불빛
+    function makeRain() {
+      const box = document.getElementById("window");
+
+      for (let i = 0; i < 40; i++) {
+        const drop = document.createElement("div");
+        drop.className = "drop";
+        drop.style.left = Math.random() * 100 + "%";
+        drop.style.animationDuration = 1.3 + Math.random() * 0.8 + "s";
+        drop.style.animationDelay = -Math.random() * 2 + "s";
+        box.appendChild(drop);
+      }
+
+      for (let i = 0; i < 14; i++) {
+        const light = document.createElement("div");
+        light.className = "light";
+        light.style.left = Math.random() * 96 + "%";
+        light.style.bottom = Math.random() * 9 + 1 + "cqw";
+        light.style.animationDelay = -Math.random() * 3 + "s";
+        box.appendChild(light);
+      }
+    }
+
+    // 구름 도트 그림 (a 구름 색, b 윗부분의 밝은 색)
+    const CLOUD_PAL = { a: "#222b58", b: "#2d386b" };
+    const CLOUD_1 = [
+      "......bbbb..........",
+      "....bbaaaabb..bbb...",
+      "..bbaaaaaaaabbaaabb.",
+      ".baaaaaaaaaaaaaaaaab",
+      "aaaaaaaaaaaaaaaaaaaa",
+      ".aaaaaaaaaaaaaaaaaa."
+    ];
+    const CLOUD_2 = [
+      "....bbb.......",
+      "..bbaaabb.bb..",
+      ".baaaaaaabaab.",
+      "aaaaaaaaaaaaaa",
+      ".aaaaaaaaaaaa."
+    ];
+
+    // 구름 만들기: [그림, 폭, 위에서 떨어진 거리, 창문을 건너는 데 걸리는 시간(초)]
+    function makeClouds() {
+      const box = document.getElementById("window");
+      const clouds = [
+        [CLOUD_1, 16, 2, 150],
+        [CLOUD_2, 11, 6.5, 210],
+        [CLOUD_1, 13, 4.5, 260]
+      ];
+
+      clouds.forEach(function (cloud) {
+        const rows = cloud[0].map(function (row) {
+          return row.padEnd(cloud[0][0].length, ".").slice(0, cloud[0][0].length);
+        });
+        const el = document.createElement("div");
+        el.className = "cloud";
+        el.style.width = cloud[1] + "cqw";
+        el.style.top = cloud[2] + "cqw";
+        el.style.animationDuration = cloud[3] + "s";
+        el.style.animationDelay = -Math.random() * cloud[3] + "s";
+        drawSprite(el, rows, CLOUD_PAL, true);
+        box.insertBefore(el, box.firstChild);  // 빗줄기와 창틀 뒤쪽에 놓아요
+      });
+    }
+
+    makeRain();
+    makeClouds();
+
+    // ---------- 창밖 분위기 이벤트 (자동차, 번개, 행인) ----------
+    // 모든 이벤트는 불규칙한 간격으로 일어나고, 큰 이벤트끼리는 겹치지 않아요.
+    const AMBIENT_SCALE = location.search.includes("events") ? 0.1 : 1;   // 주소 끝에 ?events를 붙이면 테스트용으로 자주 나와요
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let ambientBusy = false;      // 큰 이벤트가 진행 중인지
+
+    function randomBetween(min, max) {
+      return min + Math.random() * (max - min);
+    }
+
+    // 이벤트를 불규칙한 간격으로 계속 예약해요. run()은 이벤트가 몇 밀리초 동안 이어지는지 돌려줘요.
+    function scheduleAmbient(run, minSec, maxSec, firstSec) {
+      function plan(waitSec) {
+        setTimeout(function () {
+          if (document.hidden || ambientBusy) {   // 탭이 가려져 있거나 다른 이벤트 중이면 잠시 뒤에 다시
+            plan(randomBetween(8, 20));
+            return;
+          }
+
+          const lasting = run();
+          ambientBusy = true;
+          setTimeout(function () { ambientBusy = false; }, lasting + 2500);
+          plan(randomBetween(minSec, maxSec));
+        }, waitSec * 1000 * AMBIENT_SCALE);
+      }
+
+      plan(randomBetween(firstSec, firstSec + 20));
+    }
+
+    // 번개: 아주 약하게, 아주 드물게 (하늘이 두 번 살짝 밝아져요)
+    const flashRoom = document.createElement("div");
+    flashRoom.className = "flash-room";
+    stage.appendChild(flashRoom);
+
+    function lightning() {
+      const sky = document.createElement("div");
+      sky.className = "flash-sky";
+      document.getElementById("window").appendChild(sky);
+
+      const anim = sky.animate([
+        { opacity: 0 },
+        { opacity: 0.35, offset: 0.08 },
+        { opacity: 0.06, offset: 0.2 },
+        { opacity: 0.25, offset: 0.32 },
+        { opacity: 0 }
+      ], { duration: 800 });
+      anim.onfinish = function () { sky.remove(); };
+
+      flashRoom.animate([
+        { opacity: 0 },
+        { opacity: 0.07, offset: 0.08 },
+        { opacity: 0, offset: 0.2 },
+        { opacity: 0.05, offset: 0.32 },
+        { opacity: 0 }
+      ], { duration: 800 });
+
+      return 800;
+    }
+
+    // 창밖 아래쪽의 가로등 불빛 (아주 천천히 밝아졌다 어두워져요)
+    function makeStreetGlows() {
+      const box = document.getElementById("window");
+
+      [[6, 0], [58, -5]].forEach(function (g) {
+        const el = document.createElement("div");
+        el.className = "street-glow";
+        el.style.left = g[0] + "%";
+        el.style.animationDelay = g[1] + "s";
+        box.appendChild(el);
+      });
+    }
+
+    makeStreetGlows();
+
+    // ---------- 우산 쓴 행인 (도트 그림: u 우산, h 우산대, s 얼굴, b 코트, l 다리) ----------
+    const WALKER_A = [
+      "....uuuu....",
+      "..uuuuuuuu..",
+      ".uuuuuuuuuu.",
+      "uuuuuuuuuuuu",
+      ".....h......",
+      ".....ss.....",
+      ".....ss.....",
+      "....bbbb....",
+      "....bbbb....",
+      "....bbbb....",
+      "....bbbb....",
+      "....llll....",
+      "...l....l...",
+      "...ll...ll.."
+    ];
+    const WALKER_B = WALKER_A.slice(0, 11).concat([
+      ".....ll.....",
+      ".....ll.....",
+      ".....lll...."
+    ]);
+    const UMBRELLAS = ["#c8483c", "#3c8f9e", "#d9a23a", "#7a5aa8"];
+    const COATS = ["#2a3560", "#4a2b3a", "#2f4a3a", "#3a3a4a"];
+
+    function pickOne(list) {
+      return list[Math.floor(Math.random() * list.length)];
+    }
+
+    // 창문 앞을 천천히 걸어가는 행인
+    function walkPedestrian() {
+      const box = document.getElementById("window");
+      const pal = { u: pickOne(UMBRELLAS), h: "#8a8a94", s: "#c79a7a", b: pickOne(COATS), l: "#14172e" };
+
+      const el = document.createElement("div");
+      el.className = "walker";
+      drawSprite(el, WALKER_A, pal, true);
+      box.appendChild(el);
+
+      const dir = Math.random() < 0.5 ? 1 : -1;    // 1이면 오른쪽으로, -1이면 왼쪽으로
+      const from = dir === 1 ? -9 : 45;
+      const to = dir === 1 ? 45 : -9;
+      const duration = randomBetween(15000, 20000);
+      catWatchPedestrian(dir, duration);
+
+      const anim = el.animate([
+        { transform: "translateX(" + from + "cqw) scaleX(" + dir + ")" },
+        { transform: "translateX(" + to + "cqw) scaleX(" + dir + ")" }
+      ], { duration: duration, easing: "linear" });
+
+      let step = 0;
+      const legs = setInterval(function () {       // 걸을 때 다리 모양을 번갈아 바꿔요
+        step = 1 - step;
+        drawSprite(el, step ? WALKER_B : WALKER_A, pal, true);
+      }, 380);
+
+      anim.onfinish = function () {
+        clearInterval(legs);
+        el.remove();
+      };
+      return duration;
+    }
+
+    // 이벤트 시작 (숫자: 최소 간격, 최대 간격, 처음 나오기까지의 최소 시간, 모두 초 단위)
+    scheduleAmbient(walkPedestrian, 140, 300, 35);
+    if (!reduceMotion) scheduleAmbient(lightning, 90, 200, 60);
+
+    // ---------- 집중 기록 (localStorage) ----------
+    // 저장 모양: { version: 1, days: { "2026-11-30": { sessions, focusMin, breakMin, entries: [...] } } }
+    // 날짜별로 따로 저장하고, 지난 날짜는 지우지 않아요 (나중에 주간 통계에 쓸 수 있어요)
+    const RECORD_KEY = "pomodoro-cafe-records";
+    const WEEK = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+    // 날짜를 "2026-11-30" 모양으로 (내 컴퓨터 시간 기준)
+    function dateKey(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      return y + "-" + m + "-" + d;
+    }
+
+    function todayKey() {
+      return dateKey(new Date());
+    }
+
+    // 저장된 전체 기록 읽기
+    function loadRecords() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(RECORD_KEY));
+        if (saved && saved.days) return saved;
+      } catch (error) {
+        // 읽을 수 없으면 빈 기록으로 시작해요
+      }
+      return { version: 1, days: {} };
+    }
+
+    function saveRecords(records) {
+      try {
+        localStorage.setItem(RECORD_KEY, JSON.stringify(records));
+      } catch (error) {
+        // 저장에 실패해도 타이머는 계속돼요
+      }
+    }
+
+    function emptyDay() {
+      return { sessions: 0, focusMin: 0, breakMin: 0, entries: [] };
+    }
+
+    function getDay(key) {
+      return loadRecords().days[key] || emptyDay();
+    }
+
+    // 끝까지 채운 세션 하나를 기록해요 (같은 세션은 끝난 시각으로 확인해서 두 번 들어가지 않아요)
+    function saveRecord(type, minutes, endedAt) {
+      const records = loadRecords();
+      const key = todayKey();
+      const day = records.days[key] || emptyDay();
+
+      const already = day.entries.some(function (e) {
+        return e.end === endedAt && e.type === type;
+      });
+      if (already) return;
+
+      day.entries.push({ type: type, min: minutes, end: endedAt });
+
+      if (type === "focus") {
+        day.sessions += 1;
+        day.focusMin += minutes;
+      } else {
+        day.breakMin += minutes;
+      }
+
+      records.days[key] = day;
+      saveRecords(records);
+    }
+
+    // 기록판 그리기 (오늘 기록 + 최근 7일 막대그래프)
+    function renderRecord() {
+      const day = getDay(todayKey());
+      document.getElementById("recSessions").textContent = day.sessions;
+      document.getElementById("recSessionsWord").textContent = day.sessions === 1 ? "session" : "sessions";
+      document.getElementById("recFocus").textContent = day.focusMin;
+      document.getElementById("recBreak").textContent = day.breakMin;
+      document.getElementById("done").textContent = day.sessions;
+
+      const records = loadRecords();
+      const now = new Date();
+      const items = [];
+
+      const todayIndex = (now.getDay() + 6) % 7;  // 월요일 0 ... 일요일 6
+
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - todayIndex + i);
+        const data = records.days[dateKey(d)];
+        items.push({
+          label: WEEK[d.getDay()],
+          count: data ? data.sessions : 0,
+          isToday: i === todayIndex,
+          isFuture: i > todayIndex
+        });
+      }
+
+      const max = Math.max(4, ...items.map(function (item) { return item.count; }));
+      const bars = items.map(function (item) {
+        const blocks = Math.round((item.count / max) * 8);  // 막대는 도트 블록 단위로 쌓여요
+        return '<div class="bar' + (item.isToday ? " today" : "") + (item.isFuture ? " future" : "") + '">' +
+          '<span class="n">' + (item.isFuture ? "" : item.count) + "</span>" +
+          '<i style="--b:' + blocks + '"></i>' +
+          '<span class="d">' + item.label + "</span></div>";
+      });
+      document.getElementById("recGraph").innerHTML = bars.join("");
+    }
+
+    // 기록판 접기/펼치기
+    document.getElementById("recToggle").addEventListener("click", function () {
+      const panel = document.getElementById("record");
+      const open = panel.hidden;
+      panel.hidden = !open;
+      document.getElementById("recSign").textContent = open ? "[-]" : "[+]";
+      this.setAttribute("aria-expanded", String(open));
+    });
+
+    // 날짜가 바뀌면(자정이 지나면) 새 날짜 기록으로 바꿔요
+    let shownDay = todayKey();
+    setInterval(function () {
+      if (todayKey() !== shownDay) {
+        shownDay = todayKey();
+        done = getDay(shownDay).sessions;
+        renderRecord();
+        render();
+      }
+    }, 30000);
+
+    // ---------- 고양이 애니메이션 (타이머 상태와 연동) ----------
+    let catEvent = null;       // 방금 일어난 일: "focusDone" | "longFocusDone" | "restDone" | null
+    let catsAsleep = false;    // 고양이들이 자고 있는지
+    const catTimers = [];      // 잠들기, 기지개 등 진행 중인 예약들
+    const lifeTimers = [];     // 휴식 중 가끔 하는 행동 예약들 (일시정지하면 멈춰요)
+
+    cats.forEach(function (cat) {
+      cat.awake = true;
+      cat.look = 0;                           // -1 왼쪽, 1 오른쪽을 봐요
+      cat.yawn = false;
+      cat.tail = false;
+      cat.hasTail = cat.grid === CAT_SIT;     // 꼬리가 그려진 고양이만 꼬리를 흔들어요
+    });
+
+    const hopCat = cats.find(function (cat) { return cat.hasTail; });  // 50분 완료 때 내려올 고양이
+    let hopCatDown = false;
+
+    function later(fn, ms) { catTimers.push(setTimeout(fn, ms)); }
+    function lifeLater(fn, ms) { lifeTimers.push(setTimeout(fn, ms)); }
+
+    // ----- 도트 그림을 살짝 바꾸는 도우미들 (원래 그림은 그대로예요) -----
+    function setChar(row, index, ch) {
+      return row.slice(0, index) + ch + row.slice(index + 1);
+    }
+
+    // 눈을 옆으로 한 칸 옮기기 (dx: -1 왼쪽, 1 오른쪽)
+    function shiftEyes(rows, dx) {
+      return rows.map(function (row) {
+        if (row.indexOf("y") === -1) return row;
+        const arr = row.split("");
+        const eyes = [];
+        arr.forEach(function (c, i) { if (c === "y") eyes.push(i); });
+        if (dx > 0) eyes.reverse();
+
+        eyes.forEach(function (i) {
+          const next = arr[i + dx];
+          if (next && next !== "." && next !== "y" && next !== "p") {
+            arr[i + dx] = "y";
+            arr[i] = next;
+          }
+        });
+        return arr.join("");
+      });
+    }
+
+    // 코 바로 아래를 입으로 바꾸기 (하품)
+    function openMouth(rows) {
+      const r = rows.findIndex(function (row) { return row.indexOf("pp") !== -1; });
+      if (r === -1 || !rows[r + 1]) return rows;
+
+      const copy = rows.slice();
+      const c = rows[r].indexOf("pp");
+      let line = copy[r + 1];
+      [c, c + 1].forEach(function (i) {
+        if (line[i] && line[i] !== ".") line = setChar(line, i, "m");
+      });
+      copy[r + 1] = line;
+      return copy;
+    }
+
+    // 꼬리 끝을 위로 (꼬리 흔들기)
+    function raiseTail(rows) {
+      const copy = rows.slice();
+      copy[8] = setChar(copy[8], 15, "k");
+      copy[10] = setChar(copy[10], 15, ".");
+      return copy;
+    }
+
+    // 고양이의 지금 상태대로 그림 다시 그리기
+    function paintCat(cat) {
+      let rows = cat.grid;
+      if (cat.look) rows = shiftEyes(rows, cat.look);
+      if (cat.yawn) rows = openMouth(rows);
+      if (cat.tail && cat.hasTail) rows = raiseTail(rows);
+
+      const pal = Object.assign({ m: "#7a1f2b" }, cat.pal);
+      drawSprite(cat.el, rows, pal, cat.awake && !cat.yawn);
+    }
+
+    // ----- 깨우기 / 재우기 -----
+    // 모두 눈을 뜨기 (stretch가 true면 기지개를 켠 다음에 눈을 뜨고 둘러봐요)
+    function wakeCats(stretch) {
+      catsAsleep = false;
+
+      cats.forEach(function (cat, i) {
+        cat.el.classList.remove("asleep", "stretch");
+
+        if (!stretch) {
+          cat.awake = true;
+          paintCat(cat);
+          return;
+        }
+
+        cat.awake = false;                    // 기지개를 켜는 동안은 눈을 꼭 감아요
+        cat.el.style.setProperty("--sd", i * 0.15 + "s");
+        cat.el.classList.add("stretch");
+        paintCat(cat);
+
+        later(function () {
+          cat.el.classList.remove("stretch");
+          cat.awake = true;
+          cat.look = i % 2 === 0 ? -1 : 1;    // 눈을 뜨고 주변을 둘러봐요
+          paintCat(cat);
+
+          later(function () {
+            cat.look = 0;
+            paintCat(cat);
+          }, 900);
+        }, 1400 + i * 150);
+      });
+    }
+
+    // 하나씩 차례로 잠들기
+    function catsFallAsleep() {
+      catsAsleep = true;
+
+      cats.forEach(function (cat, i) {
+        later(function () {
+          cat.awake = false;
+          cat.el.style.setProperty("--d", i * 0.7 + "s");   // 숨 쉬는 타이밍을 조금씩 다르게
+          cat.el.classList.add("asleep");
+          paintCat(cat);
+        }, 300 + i * 500);
+      });
+    }
+
+    // ----- 휴식 중에 가끔 하는 행동 (눈 굴리기, 하품, 꼬리 흔들기) -----
+    function scheduleCatAction() {
+      lifeLater(doCatAction, 4000 + Math.random() * 6000);
+    }
+
+    function doCatAction() {
+      const cat = cats[Math.floor(Math.random() * cats.length)];
+      const actions = cat.hasTail ? ["look", "yawn", "tail"] : ["look", "yawn"];
+      const action = actions[Math.floor(Math.random() * actions.length)];
+
+      if (action === "look") {
+        cat.look = Math.random() < 0.5 ? -1 : 1;
+        paintCat(cat);
+        lifeLater(function () { cat.look = 0; paintCat(cat); }, 900);
+      } else if (action === "yawn") {
+        cat.yawn = true;
+        paintCat(cat);
+        lifeLater(function () { cat.yawn = false; paintCat(cat); }, 1400);
+      } else {
+        [0, 300, 600, 900].forEach(function (ms, i) {
+          lifeLater(function () { cat.tail = i % 2 === 0; paintCat(cat); }, ms);
+        });
+      }
+
+      scheduleCatAction();
+    }
+
+    function stopCatLife() {
+      lifeTimers.forEach(clearTimeout);
+      lifeTimers.length = 0;
+
+      cats.forEach(function (cat) {
+        if (cat.look || cat.yawn || cat.tail) {
+          cat.look = 0;
+          cat.yawn = false;
+          cat.tail = false;
+          paintCat(cat);
+        }
+      });
+    }
+
+    // ----- 50분 집중 완료 보상: 치즈냥이 테이블에서 바닥으로 폴짝 -----
+    function hopDown() {
+      if (hopCatDown) return;
+      hopCatDown = true;
+
+      hopCat.el.animate([
+        { transform: "translate(0, 0)" },
+        { transform: "translate(-2.5cqw, -4cqw)", offset: 0.35 },
+        { transform: "translate(-7cqw, 2cqw)", offset: 0.7 },
+        { transform: "translate(-11.5cqw, 11.5cqw)" }
+      ], { duration: 1500, easing: "ease-in-out", fill: "forwards" });
+    }
+
+    function hopUp() {
+      if (!hopCatDown) return;
+      hopCatDown = false;
+
+      const anim = hopCat.el.animate([
+        { transform: "translate(-11.5cqw, 11.5cqw)" },
+        { transform: "translate(-7cqw, 2cqw)", offset: 0.3 },
+        { transform: "translate(-2.5cqw, -4cqw)", offset: 0.65 },
+        { transform: "translate(0, 0)" }
+      ], { duration: 1300, easing: "ease-in-out", fill: "forwards" });
+
+      anim.onfinish = function () {
+        hopCat.el.getAnimations().forEach(function (a) { a.cancel(); });
+      };
+    }
+
+    // ----- 타이머와 연결되는 부분 -----
+    // 모드가 바뀌었을 때 (집중 완료, 휴식 완료, 탭 전환, 리셋)
+    function updateCats() {
+      const event = catEvent;
+      catEvent = null;
+
+      catTimers.forEach(clearTimeout);
+      catTimers.length = 0;
+      stopCatLife();
+      stage.classList.remove("paused");
+
+      if (event === "focusDone" || event === "longFocusDone") {
+        wakeCats(true);
+        if (event === "longFocusDone") hopDown();
+      } else if (event === "restDone") {
+        wakeCats(false);
+        hopUp();
+      } else {
+        wakeCats(false);
+        if (mode === "focus") hopUp();
+      }
+    }
+
+    // 일시정지: 숨쉬기와 휴식 행동이 그 자리에서 멈춰요
+    function catsPause() {
+      stage.classList.add("paused");
+      stopCatLife();
+    }
+
+    // 시작 / 다시 시작
+    function catsStart() {
+      stage.classList.remove("paused");
+
+      if (mode === "focus") {
+        hopUp();
+        if (!catsAsleep) catsFallAsleep();
+      } else {
+        scheduleCatAction();
+      }
+    }
+
+    // ---------- 고양이 일상 (가끔 일어나는 행동) ----------
+    // 행동은 한 번에 하나씩, 불규칙한 간격으로 일어나요. 타이머 상태가 바뀌면 바로 멈추고 타이머 쪽이 이어받아요.
+    const dailyTimers = [];
+
+    function dailyLater(fn, ms) {
+      dailyTimers.push(setTimeout(fn, ms));
+    }
+
+    // 지금 다른 행동 중이 아닌 고양이 중에서 조건에 맞는 한 마리를 골라요
+    function pickCat(filter, exclude) {
+      const candidates = cats.filter(function (c) { return !c.busy && c !== exclude && filter(c); });
+      return candidates.length ? pickOne(candidates) : null;
+    }
+
+    // 깨어 있고 다른 행동 중이 아닌 고양이인지
+    function awakeFree(cat) {
+      return cat.awake && !cat.busy && !catsAsleep;
+    }
+
+    // 고양이마다 필요한 값 준비 (v는 그루밍할 때 보이는 앞발 색이에요)
+    const PAW_COLORS = ["#55536e", "#f6d9a8", "#f1eadb", "#f6d9a8"];
+    cats.forEach(function (cat, i) {
+      cat.pal = Object.assign({}, cat.pal, { v: PAW_COLORS[i] });
+      cat.dx = 0;            // 걸어서 옮겨간 거리 (cqw)
+      cat.busy = false;      // 다른 행동 중인지
+      cat.groom = false;
+      cat.groomFrame = 0;
+      cat.walk = null;
+    });
+
+    // 그루밍: 코 옆에 밝은 앞발 두 칸을 올렸다 내려요 (frame 0 또는 1)
+    function groomRows(rows, frame) {
+      const r = rows.findIndex(function (row) { return row.indexOf("pp") !== -1; });
+      if (r === -1) return rows;
+
+      const c = rows[r].indexOf("pp");
+      const copy = rows.slice();
+
+      [r + frame, r + frame + 1].forEach(function (y) {
+        if (!copy[y]) return;
+        let line = copy[y];
+        [c - 4, c - 3].forEach(function (x) {
+          if (line[x] && line[x] !== "." && line[x] !== "y" && line[x] !== "p") line = setChar(line, x, "v");
+        });
+        copy[y] = line;
+      });
+      return copy;
+    }
+
+    // 그리는 함수에 그루밍 모습만 덧붙여요 (눈은 감고 그려요)
+    const basePaintCat = paintCat;
+    paintCat = function (cat) {
+      if (!cat.groom) {
+        basePaintCat(cat);
+        return;
+      }
+      drawSprite(cat.el, groomRows(cat.grid, cat.groomFrame), cat.pal, false);
+    };
+
+    // ----- 천천히 걷기 -----
+    function walkCat(cat, targetX) {
+      const startX = cat.dx;
+      const dist = Math.abs(targetX - startX);
+      if (dist < 0.5) return 0;
+
+      const duration = Math.max(6000, (dist / 1.6) * 1000);   // 1초에 1.6칸쯤, 아주 천천히
+      const steps = Math.max(2, Math.round(dist / 1.4));
+      const frames = [];
+
+      for (let i = 0; i <= steps; i++) {
+        const x = startX + ((targetX - startX) * i) / steps;
+        frames.push({ transform: "translate(" + x + "cqw, " + (i % 2 ? "-0.3cqw" : "0cqw") + ")" });
+      }
+
+      cat.busy = true;
+      cat.el.classList.toggle("flip", targetX < startX);   // 가는 방향을 바라봐요
+      const anim = cat.el.animate(frames, { duration: duration, easing: "linear", fill: "forwards" });
+      cat.walk = { anim: anim, startX: startX, targetX: targetX, duration: duration };
+      anim.onfinish = function () { finishWalk(cat, targetX); };
+      return duration;
+    }
+
+    // 도착하면 그 자리에 그대로 서 있게 해요
+    function finishWalk(cat, x) {
+      cat.dx = x;
+      cat.el.style.transform = "translate(" + x + "cqw, 0)";
+      if (cat.walk) {
+        cat.walk.anim.onfinish = null;
+        cat.walk.anim.cancel();
+        cat.walk = null;
+      }
+      cat.busy = false;
+    }
+
+    // 걷는 도중에 멈춰야 하면 지금까지 간 만큼의 자리에 서요
+    function interruptWalk(cat) {
+      const w = cat.walk;
+      if (!w) return;
+      const progress = Math.min(1, (w.anim.currentTime || 0) / w.duration);
+      finishWalk(cat, w.startX + (w.targetX - w.startX) * progress);
+    }
+
+    // ----- 타이머와 연결 -----
+    // 타이머 쪽에서 모드가 바뀌거나 시작될 때는 일상 행동을 모두 멈춰요
+    function cancelDaily() {
+      dailyTimers.forEach(clearTimeout);
+      dailyTimers.length = 0;
+
+      cats.forEach(function (cat) {
+        if (cat.walk) interruptWalk(cat);
+        cat.busy = false;
+        cat.groom = false;
+        cat.look = 0;
+        cat.yawn = false;
+        cat.tail = false;
+        cat.el.classList.remove("turn", "stretch");
+        paintCat(cat);
+      });
+    }
+
+    const baseUpdateCats = updateCats;
+    updateCats = function () {
+      cancelDaily();
+      baseUpdateCats();
+    };
+
+    const baseCatsStart = catsStart;
+    catsStart = function () {
+      cancelDaily();
+      baseCatsStart();
+    };
+
+    // 휴식 중의 행동은 아래의 고양이 일상이 맡아요
+    scheduleCatAction = function () {};
+
+    // ----- 행동들 (각 행동은 이어지는 시간을 밀리초로 돌려줘요) -----
+    // 하품
+    function yawnAction() {
+      const cat = pickCat(function () { return true; });
+      if (!cat) return 0;
+      cat.yawn = true;
+      paintCat(cat);
+      dailyLater(function () { cat.yawn = false; paintCat(cat); }, 1400);
+      return 1500;
+    }
+
+    // 한 마리가 하품하면 잠시 뒤 다른 고양이도 따라 해요
+    function contagiousYawn() {
+      const first = pickCat(function () { return true; });
+      const second = first && pickCat(function () { return true; }, first);
+      if (!second) return 0;
+
+      [[first, 0], [second, 1600]].forEach(function (item) {
+        dailyLater(function () { item[0].yawn = true; paintCat(item[0]); }, item[1]);
+        dailyLater(function () { item[0].yawn = false; paintCat(item[0]); }, item[1] + 1400);
+      });
+      return 3200;
+    }
+
+    // 창가 고양이가 비 오는 창밖을 바라봐요 (눈동자를 천천히 좌우로)
+    function lookOutside() {
+      const cat = cats[0];
+      cat.busy = true;
+
+      [[0, -1], [1800, 0], [2400, 1], [4000, 0]].forEach(function (step) {
+        dailyLater(function () { cat.look = step[1]; paintCat(cat); }, step[0]);
+      });
+      dailyLater(function () { cat.busy = false; }, 4100);
+      return 4200;
+    }
+
+    // 행인이 지나갈 때 창가 고양이가 눈으로 따라가요 (행인 이벤트에서 불러요)
+    function catWatchPedestrian(dir, duration) {
+      const cat = cats[0];
+      if (!awakeFree(cat)) return;
+
+      const first = dir === 1 ? -1 : 1;
+      cat.busy = true;
+
+      [[0.05, first], [0.4, 0], [0.6, -first], [0.92, 0]].forEach(function (step) {
+        dailyLater(function () { cat.look = step[1]; paintCat(cat); }, duration * step[0]);
+      });
+      dailyLater(function () { cat.busy = false; }, duration * 0.95);
+    }
+
+    // 치즈냥이 꼬리 끝을 살짝 흔들어요
+    function wagTail() {
+      const cat = hopCat;
+      cat.busy = true;
+
+      [0, 300, 600, 900].forEach(function (ms, i) {
+        dailyLater(function () { cat.tail = i % 2 === 0; paintCat(cat); }, ms);
+      });
+      dailyLater(function () { cat.busy = false; }, 1000);
+      return 1100;
+    }
+
+    // 눈을 감고 앞발로 얼굴을 쓱쓱
+    function groomAction() {
+      const cat = pickCat(awakeFree);
+      if (!cat) return 0;
+
+      const times = 6 + Math.floor(Math.random() * 3);
+      cat.busy = true;
+      cat.groom = true;
+      cat.groomFrame = 0;
+      paintCat(cat);
+
+      for (let i = 1; i <= times; i++) {
+        dailyLater(function () { cat.groomFrame = i % 2; paintCat(cat); }, i * 450);
+      }
+      dailyLater(function () { cat.groom = false; cat.busy = false; paintCat(cat); }, (times + 1) * 450);
+      return (times + 1) * 450;
+    }
+
+    // 잠깐 졸다가 기지개를 켜고 깨어나요
+    function napStretch() {
+      const cat = pickCat(awakeFree);
+      if (!cat) return 0;
+
+      const nap = randomBetween(5000, 9000);
+      cat.busy = true;
+      cat.awake = false;
+      cat.el.classList.add("asleep");
+      paintCat(cat);
+
+      dailyLater(function () {
+        cat.el.classList.remove("asleep");
+        cat.el.classList.add("stretch");
+        paintCat(cat);
+      }, nap);
+      dailyLater(function () {
+        cat.el.classList.remove("stretch");
+        cat.awake = true;
+        cat.busy = false;
+        paintCat(cat);
+      }, nap + 1400);
+      return nap + 1600;
+    }
+
+    // 자고 있는 고양이가 돌아누워요
+    function turnOver() {
+      const cat = pickCat(function (c) { return !c.awake; });
+      if (!cat) return 0;
+
+      cat.busy = true;
+      cat.el.classList.add("turn");
+      dailyLater(function () { cat.el.classList.toggle("flip"); }, 400);
+      dailyLater(function () { cat.el.classList.remove("turn"); cat.busy = false; }, 950);
+      return 1000;
+    }
+
+    // 나란히 있는 두 마리가 서로를 잠깐 바라봐요
+    function glance() {
+      const pairs = [[0, 1], [1, 2]].filter(function (p) {
+        return awakeFree(cats[p[0]]) && awakeFree(cats[p[1]]);
+      });
+      if (pairs.length === 0) return 0;
+
+      const pair = pickOne(pairs);
+      const left = cats[pair[0]];
+      const right = cats[pair[1]];
+      left.busy = true;
+      right.busy = true;
+      left.look = 1;
+      right.look = -1;
+      paintCat(left);
+      paintCat(right);
+
+      dailyLater(function () {
+        left.look = 0;
+        right.look = 0;
+        left.busy = false;
+        right.busy = false;
+        paintCat(left);
+        paintCat(right);
+      }, 2400);
+      return 2600;
+    }
+
+    // 창가 고양이(0번)와 바닥 고양이(3번)가 걸을 수 있는 범위 (cqw)
+    const WALK_RANGE = { 0: [-8, 26], 3: [-22, 26] };
+
+    // 천천히 다른 자리로 걸어가요
+    function walkAction() {
+      const choices = [0, 3].filter(function (i) { return awakeFree(cats[i]); });
+      if (choices.length === 0) return 0;
+
+      const index = pickOne(choices);
+      const cat = cats[index];
+      const range = WALK_RANGE[index];
+
+      let target = cat.dx;
+      for (let tries = 0; tries < 10 && Math.abs(target - cat.dx) < 8; tries++) {
+        target = Math.round(randomBetween(range[0], range[1]));
+      }
+      if (Math.abs(target - cat.dx) < 8) return 0;
+
+      return walkCat(cat, target) + 800;
+    }
+
+    // 바닥 고양이가 테이블 아래로 걸어가서, 위의 고양이와 같이 낮잠을 자요
+    function pairAction() {
+      const walker = cats[3];
+      const spots = [];
+      if (!hopCatDown && awakeFree(hopCat)) spots.push({ upper: hopCat, x: -20 });
+      if (awakeFree(cats[2])) spots.push({ upper: cats[2], x: 14 });
+      if (spots.length === 0 || !awakeFree(walker)) return 0;
+
+      const spot = pickOne(spots);
+      const upper = spot.upper;
+      const both = [walker, upper];
+      const walk = walkCat(walker, spot.x);
+      const nap = randomBetween(20000, 35000);
+      const sleepAt = walk + 700;
+      upper.busy = true;
+
+      dailyLater(function () {                 // 도착하면 둘 다 잠들어요
+        both.forEach(function (c) { c.busy = true; c.awake = false; c.el.classList.add("asleep"); paintCat(c); });
+      }, sleepAt);
+      dailyLater(function () {                 // 깨어나며 기지개를 켜요
+        both.forEach(function (c) { c.el.classList.remove("asleep"); c.el.classList.add("stretch"); paintCat(c); });
+      }, sleepAt + nap);
+      dailyLater(function () {
+        both.forEach(function (c) { c.el.classList.remove("stretch"); c.awake = true; c.busy = false; paintCat(c); });
+      }, sleepAt + nap + 1400);
+      return sleepAt + nap + 1600;
+    }
+
+    // ----- 지금 상황에 맞는 행동을 골라요 (w는 얼마나 자주 나오는지, 작을수록 드물어요) -----
+    const DAILY = [
+      { w: 4, ok: function () { return cats.some(function (c) { return !c.busy; }); }, run: yawnAction },
+      { w: 1, ok: function () { return cats.filter(function (c) { return !c.busy; }).length >= 2; }, run: contagiousYawn },
+      { w: 3, ok: function () { return awakeFree(cats[0]); }, run: lookOutside },
+      { w: 2, ok: function () { return awakeFree(hopCat); }, run: wagTail },
+      { w: 3, ok: function () { return cats.some(awakeFree); }, run: groomAction },
+      { w: 2, ok: function () { return cats.some(awakeFree); }, run: napStretch },
+      { w: 5, ok: function () { return catsAsleep && cats.some(function (c) { return !c.awake && !c.busy; }); }, run: turnOver },
+      {
+        w: 2,
+        ok: function () {
+          return (awakeFree(cats[0]) && awakeFree(cats[1])) || (awakeFree(cats[1]) && awakeFree(cats[2]));
+        },
+        run: glance
+      },
+      {
+        w: 1.5,
+        ok: function () { return !reduceMotion && (awakeFree(cats[0]) || awakeFree(cats[3])); },
+        run: walkAction
+      },
+      {
+        w: 1,
+        ok: function () {
+          return !reduceMotion && awakeFree(cats[3]) && ((!hopCatDown && awakeFree(hopCat)) || awakeFree(cats[2]));
+        },
+        run: pairAction
+      }
+    ];
+
+    function catDay() {
+      const options = DAILY.filter(function (a) { return a.ok(); });
+      if (options.length === 0) return 0;
+
+      let roll = Math.random() * options.reduce(function (sum, a) { return sum + a.w; }, 0);
+      for (let i = 0; i < options.length; i++) {
+        roll -= options[i].w;
+        if (roll <= 0) return options[i].run();
+      }
+      return options[0].run();
+    }
+
+    scheduleAmbient(catDay, 14, 40, 8);   // 최소 간격, 최대 간격, 처음 시작까지 (초)
+
+    // ---------- 카페 손님 ----------
+    // 손님은 의자에 앉아서 가끔 오고 가요. 손님 종류는 CUSTOMER_TYPES에 하나씩 더하면 늘어나요.
+    // 자리: x는 왼쪽에서 떨어진 거리, bottom은 바닥에서 올라온 높이 (숫자를 키우면 위로 올라가요)
+    const SEATS = [
+      { x: 1.75, bottom: 3, taken: false },    // 왼쪽 의자 (테이블 1 옆)
+      { x: 50.75, bottom: 6, taken: false },   // 가운데 의자 (테이블 2 옆)
+      { x: 86.75, bottom: 2, taken: false }    // 오른쪽 의자 (테이블 3 옆)
+    ];
+    const customers = [];       // 지금 앉아 있는 손님들
+
+    const CUSTOMER_TYPES = {
+      // 책 읽는 손님 (h 머리카락, s 얼굴, e 눈, c 옷, b 책 표지, p 책장, l 글줄, q 책 가운데)
+      reader: {
+        seats: [0, 1],          // 앉을 수 있는 자리 (SEATS의 번호)
+        palette: function () {
+          return {
+            h: pickOne(["#2b2118", "#6b4a2f", "#c9a05a", "#1b1b22"]),
+            s: pickOne(["#f0c8a8", "#d9a07c", "#f7dcc0"]),
+            e: "#241c18",
+            c: pickOne(["#6b8f71", "#b86a5c", "#5b7aa8", "#c9a043"]),
+            b: pickOne(["#8a3a3a", "#3a5a8a", "#5a7a3a"]),
+            p: "#efe6d2",
+            l: "#9a8f7a",
+            q: "#7a6f5a",
+            t: pickOne(["#2f3a52", "#3b3b46", "#4a3b32", "#2a2f3a"]),
+            f: "#1b1b22"
+          };
+        },
+
+        // 지금 모습의 도트 그림 (view: page 어느 쪽 글줄인지, turning 책장 넘기는 중, blink 눈 깜빡임, up 고개 든 모습)
+        rows: function (view) {
+          const rows = [
+            "....hhhhhh....",
+            "...hhhhhhhh...",
+            "...hhhhhhhh...",
+            "...hssssssh...",
+            "...hssssssh...",
+            "...hsessesh...",
+            "....ssssss....",
+            "......ss......",
+            "..cccccccccc..",
+            ".cccccccccccc.",
+            ".ccpppqqpppcc.",
+            ".ccplpqqplpcc.",
+            ".ccbbbbbbbbcc.",
+            ".cccccccccccc.",
+            ".cccccccccccc.",
+            ".tttttttttttt.",
+            ".tttttttttttt.",
+            "...ttt..ttt...",
+            "...ttt..ttt...",
+            "...ttt..ttt...",
+            "...ttt..ttt...",
+            "..ffff..ffff.."
+          ];
+
+          if (view.up) {                                   // 고개를 들면 눈이 한 줄 위로 올라가요
+            const tmp = rows[4];
+            rows[4] = rows[5];
+            rows[5] = tmp;
+          }
+          if (view.blink) {
+            const eyeRow = view.up ? 4 : 5;
+            rows[eyeRow] = rows[eyeRow].replace(/e/g, "s");
+          }
+          if (view.turning) {                              // 책장이 살짝 올라온 모습
+            rows[9] = ".cccccccpppcc.";
+            rows[10] = ".ccpppqqqqqcc.";
+          } else if (view.page === 1) {                    // 다음 쪽의 글줄
+            rows[11] = ".ccpplqqlppcc.";
+          }
+          return rows;
+        },
+
+        // 가끔 하는 행동: 눈 깜빡임, 책장 넘기기, 고개 들기
+        act: function (c) {
+          const roll = Math.random();
+
+          if (roll < 0.5) {
+            c.view.blink = true;
+            paintCustomer(c);
+            customerLater(c, function () { c.view.blink = false; paintCustomer(c); }, 160);
+          } else if (roll < 0.9 && !reduceMotion) {
+            c.view.turning = true;
+            paintCustomer(c);
+            customerLater(c, function () {
+              c.view.turning = false;
+              c.view.page = 1 - c.view.page;
+              paintCustomer(c);
+            }, 300);
+          } else {
+            c.view.up = true;
+            paintCustomer(c);
+            customerLater(c, function () { c.view.up = false; paintCustomer(c); }, 2400);
+          }
+        }
+      }
+    };
+
+    // ----- 손님이 오고 가는 방식 -----
+    function paintCustomer(c) {
+      drawSprite(c.el, c.type.rows(c.view), c.pal, true);
+    }
+
+    // 손님 쪽 예약: 손님이 떠난 뒤에는 실행되지 않아요
+    function customerLater(c, fn, ms) {
+      c.timers.push(setTimeout(function () {
+        if (!c.gone) fn();
+      }, ms));
+    }
+
+    // 가끔 하는 행동을 불규칙한 간격으로 계속 이어가요 (탭이 가려져 있으면 쉬어요)
+    function planCustomerAction(c) {
+      customerLater(c, function () {
+        if (!document.hidden && !c.busy) c.type.act(c);
+        planCustomerAction(c);
+      }, randomBetween(4000, 11000));
+    }
+
+    // 앉아 있는 손님들을 브라우저에 저장해서, 새로고침해도 이어서 앉아 있게 해요
+    const VISITORS_KEY = "pomodoro-cafe-visitors";
+
+    function saveVisitors() {
+      const list = customers
+        .filter(function (c) { return !c.gone; })
+        .map(function (c) {
+          return { type: c.typeName, seat: SEATS.indexOf(c.seat), pal: c.pal, leaveAt: c.leaveAt };
+        });
+
+      try {
+        localStorage.setItem(VISITORS_KEY, JSON.stringify(list));
+      } catch (error) {
+        // 저장에 실패해도 손님은 계속 앉아 있어요
+      }
+    }
+
+    function loadVisitors() {
+      try {
+        const list = JSON.parse(localStorage.getItem(VISITORS_KEY));
+        return Array.isArray(list) ? list : [];
+      } catch (error) {
+        return [];
+      }
+    }
+
+    // 손님을 의자에 앉혀요 (instant가 true면 이미 앉아 있던 것처럼 바로 보여요)
+    function seatCustomer(typeName, seatIndex, pal, leaveAt, instant) {
+      const type = CUSTOMER_TYPES[typeName];
+      const seat = SEATS[seatIndex];
+      seat.taken = true;
+
+      const el = document.createElement("div");
+      el.className = "sprite customer";
+      el.style.left = seat.x + "cqw";
+      el.style.bottom = seat.bottom + "cqw";
+      el.style.width = "6.5cqw";                          // 손님 그림의 크기
+
+      const c = {
+        el: el,
+        seat: seat,
+        type: type,
+        typeName: typeName,
+        pal: pal,
+        leaveAt: leaveAt,                                 // 떠나는 시각 (실제 시계 기준)
+        view: type.newView ? type.newView(seat) : { page: 0, turning: false, blink: false, up: false },
+        timers: [],
+        gone: false
+      };
+
+      paintCustomer(c);
+      document.getElementById("scene").appendChild(el);
+      if (instant) el.style.transition = "none";
+      void el.offsetWidth;                                // 처음 모습을 적용한 뒤에 나타나게 해요
+      el.classList.add("here");
+      if (instant) {
+        void el.offsetWidth;
+        el.style.transition = "";
+      }
+      customers.push(c);
+
+      planCustomerAction(c);
+      customerLater(c, function () { leaveCustomer(c); }, Math.max(0, leaveAt - Date.now()));
+      return c;
+    }
+
+    // 손님이 한 명 와서 빈 의자에 앉아요
+    function spawnCustomer() {
+      if (customers.length >= 2) return 0;                // 동시에 최대 두 명
+
+      const kinds = Object.keys(CUSTOMER_TYPES).filter(function (k) {
+        return CUSTOMER_TYPES[k].seats.some(function (i) { return !SEATS[i].taken; });
+      });
+      if (kinds.length === 0) return 0;
+
+      const fresh = kinds.filter(function (k) {           // 앉아 있는 손님과 다른 종류를 먼저 골라요
+        return !customers.some(function (c) { return c.typeName === k; });
+      });
+      const kind = pickOne(fresh.length ? fresh : kinds);
+      const type = CUSTOMER_TYPES[kind];
+      const free = type.seats.filter(function (i) { return !SEATS[i].taken; });
+
+      // 머무는 시간은 손님마다 달라요 (50분 ~ 2시간 반, ?events에서는 1~3분으로 줄어요)
+      const stay = randomBetween(50, 150) * 60000 * AMBIENT_SCALE * (AMBIENT_SCALE < 1 ? 0.2 : 1);
+
+      seatCustomer(kind, pickOne(free), type.palette(), Date.now() + stay, false);
+      saveVisitors();
+      return 2500;
+    }
+
+    // 새로고침했을 때 아직 머무를 시간이 남은 손님을 다시 앉혀요
+    function restoreVisitors() {
+      const now = Date.now();
+
+      loadVisitors().forEach(function (v) {
+        const seat = SEATS[v.seat];
+        if (!CUSTOMER_TYPES[v.type] || !seat || seat.taken || customers.length >= 2) return;
+        if (!v.pal || v.leaveAt <= now + 5000) return;    // 이미 떠난 손님은 건너뛰어요
+        seatCustomer(v.type, v.seat, v.pal, v.leaveAt, true);
+      });
+
+      saveVisitors();
+    }
+
+    // 방문이 끝나면 서서히 사라지고 자리를 비워요
+    function leaveCustomer(c) {
+      c.gone = true;
+      saveVisitors();
+      c.timers.forEach(clearTimeout);
+      c.el.classList.remove("here");
+
+      setTimeout(function () {
+        c.el.remove();
+        c.seat.taken = false;
+        customers.splice(customers.indexOf(c), 1);
+      }, 2600);
+    }
+
+    // 처음 손님은 25~45초 뒤에, 그 뒤로는 4분 ~ 12분 간격으로 가끔 와요 (오래 머무는 손님이라 자리가 천천히 채워져요)
+    scheduleAmbient(spawnCustomer, 240, 720, 25);
+
+    // ----- 손님 종류 더하기 (공통 머리와 다리 + 종류마다 다른 몸통) -----
+    // 얼굴 한 줄: eyeShift가 null이면 눈이 없고, 0이면 정면, -1이나 1이면 왼쪽이나 오른쪽을 봐요
+    function faceRow(eyeShift) {
+      const cells = ["s", "s", "s", "s", "s", "s"];
+      if (eyeShift !== null) {
+        cells[1 + eyeShift] = "e";
+        cells[4 + eyeShift] = "e";
+      }
+      return "...h" + cells.join("") + "h...";
+    }
+
+    function shiftRight(row) {
+      return "." + row.slice(0, -1);
+    }
+
+    // 색을 어둡게 (f가 1보다 작을수록 어두워요)
+    function shade(hex, f) {
+      const n = parseInt(hex.slice(1), 16);
+      const parts = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(function (v) {
+        return Math.round(v * f).toString(16).padStart(2, "0");
+      });
+      return "#" + parts.join("");
+    }
+
+    // 모든 손님이 같이 쓰는 색 (extra는 종류마다 더 필요한 색을 돌려주는 함수예요)
+    function personPalette(extra) {
+      const pal = {
+        h: pickOne(["#2b2118", "#6b4a2f", "#c9a05a", "#1b1b22"]),
+        s: pickOne(["#f0c8a8", "#d9a07c", "#f7dcc0"]),
+        e: "#241c18",
+        c: pickOne(["#6b8f71", "#b86a5c", "#5b7aa8", "#c9a043"]),
+        t: pickOne(["#2f3a52", "#3b3b46", "#4a3b32", "#2a2f3a"]),
+        f: "#1b1b22"
+      };
+      pal.m = "#a8574a";               // 입 색 (미소)
+      pal.a = shade(pal.c, 0.72);      // 팔 색
+      return Object.assign(pal, extra(pal));
+    }
+
+    const LEGS = [
+      ".tttttttttttt.",
+      ".tttttttttttt.",
+      "...ttt..ttt...",
+      "...ttt..ttt...",
+      "...ttt..ttt...",
+      "...ttt..ttt...",
+      "..ffff..ffff.."
+    ];
+
+    // 머리 + 몸통 + 다리를 합쳐서 한 장의 그림으로 (torso는 어깨부터 허리까지 7줄이에요)
+    // view: blink 눈 깜빡임, up 눈이 위쪽 줄, eyeX 눈이 보는 쪽, tilt 고개 기울임, sip 컵을 입에 댄 모습
+    function personRows(view, torso) {
+      const plain = faceRow(null);
+      let upper = plain;
+      let lower = plain;
+
+      if (!view.blink) {
+        if (view.up) upper = faceRow(view.eyeX);
+        else lower = faceRow(view.eyeX);
+      }
+
+      let head = [
+        "....hhhhhh....",
+        "...hhhhhhhh...",
+        "...hhhhhhhh...",
+        "...hssssssh...",
+        upper,
+        lower,
+        "....ssssss....",
+        "......ss......"
+      ];
+
+      if (view.sip) {
+        head[6] = "....swwwws....";
+        head[7] = "....wwwwww....";
+      }
+      if (view.smile && !view.sip) head[6] = "....ssmmss....";   // 작은 미소
+      if (view.tilt) head = head.map(shiftRight);
+
+      const rows = head.concat(torso, LEGS);
+
+      // 고양이 쪽으로 팔을 뻗어요 (pet이 1이면 오른쪽, -1이면 왼쪽)
+      if (view.pet) {
+        const col = view.pet > 0 ? 13 : 0;
+        for (let y = 10; y <= 18; y++) rows[y] = setChar(rows[y], col, "a");
+        rows[19] = setChar(rows[19], col, "s");
+        rows[20] = setChar(rows[20], col, "s");
+      }
+      return rows;
+    }
+
+    // 노트북 손님 (d 노트북 뚜껑, g 로고, m 노트북 아랫부분)
+    CUSTOMER_TYPES.laptop = {
+      seats: [0, 2],
+      palette: function () {
+        return personPalette(function () { return { d: "#3a3d4a", g: "#cfd6e8", m: "#9aa0b0" }; });
+      },
+      newView: function () {
+        return { blink: false, up: false, eyeX: 0, tilt: false, typing: 0 };
+      },
+      rows: function (view) {
+        const plainRow = ".cccccccccccc.";
+        const keys = [".ccmmmmmmmmcc.", ".csmmmmmmmmcc.", ".ccmmmmmmmmsc."][view.typing];   // 0 쉬는 중, 1과 2는 번갈아 타자
+
+        return personRows(view, [
+          "..cccccccccc..",
+          plainRow,
+          ".ccddddddddcc.",
+          ".ccdddggdddcc.",
+          ".ccddddddddcc.",
+          keys,
+          plainRow
+        ]);
+      },
+      act: function (c) {
+        const roll = Math.random();
+
+        if (roll < 0.3) {
+          c.view.blink = true;
+          paintCustomer(c);
+          customerLater(c, function () { c.view.blink = false; paintCustomer(c); }, 160);
+        } else if (roll < 0.85 && !reduceMotion) {
+          const flips = 6 + Math.floor(Math.random() * 6);   // 두 손을 번갈아 움직이며 타자를 쳐요
+
+          for (let i = 0; i < flips; i++) {
+            customerLater(c, function () { c.view.typing = i % 2 === 0 ? 1 : 2; paintCustomer(c); }, i * 170);
+          }
+          customerLater(c, function () { c.view.typing = 0; paintCustomer(c); }, flips * 170);
+        } else {
+          c.view.up = true;                                   // 화면 너머로 고개를 들어 봐요
+          paintCustomer(c);
+          customerLater(c, function () { c.view.up = false; paintCustomer(c); }, 2200);
+        }
+      }
+    };
+
+    // 커피 손님 (w 컵, o 커피)
+    CUSTOMER_TYPES.coffee = {
+      seats: [1, 2],
+      palette: function () {
+        return personPalette(function () { return { w: "#ece6d8", o: "#5a3a26" }; });
+      },
+      newView: function () {
+        return { blink: false, up: false, eyeX: 0, tilt: false, sip: false };
+      },
+      rows: function (view) {
+        const plainRow = ".cccccccccccc.";
+
+        // 마실 때는 컵이 얼굴 앞으로 올라가고, 평소에는 가슴 앞에서 두 손으로 들고 있어요
+        const torso = view.sip
+          ? ["..cccssccccc..", plainRow, plainRow, plainRow, plainRow, plainRow, plainRow]
+          : ["..cccccccccc..", plainRow, plainRow, ".cccccooccccc.", ".cccccwwccccc.", plainRow, plainRow];
+
+        return personRows(view, torso);
+      },
+      act: function (c) {
+        if (Math.random() < 0.3) {
+          c.view.blink = true;
+          paintCustomer(c);
+          customerLater(c, function () { c.view.blink = false; paintCustomer(c); }, 160);
+        } else {
+          c.view.sip = true;                                  // 한 모금 마시고 다시 내려놓아요
+          paintCustomer(c);
+          customerLater(c, function () { c.view.sip = false; paintCustomer(c); }, 2400);
+        }
+      }
+    };
+
+    // 느긋한 손님 (a 팔짱 낀 소매). 비 오는 창문 쪽을 바라봐요
+    CUSTOMER_TYPES.relaxed = {
+      seats: [0, 1, 2],
+      palette: function () {
+        return personPalette(function (pal) { return { a: shade(pal.c, 0.72) }; });
+      },
+      newView: function (seat) {
+        const toward = seat.x < 40 ? 1 : -1;                 // 창문이 있는 쪽
+        return { blink: false, up: true, eyeX: toward, homeX: toward, tilt: false, posture: 0 };
+      },
+      rows: function (view) {
+        const plainRow = ".cccccccccccc.";
+
+        // 어깨에서 팔꿈치까지 내려온 팔(a)이 보이고, 팔짱일 때는 가슴 앞에서 팔이 겹쳐요
+        const sleeve = ".aaccccccccaa.";
+        const torso = view.posture === 0
+          ? ["..cccccccccc..", sleeve, sleeve, ".aasaaaaaasaa.", ".aaaaaaaaaaaa.", plainRow, plainRow]   // 팔짱
+          : ["..cccccccccc..", sleeve, sleeve, sleeve, sleeve, sleeve, plainRow];                        // 팔을 내린 모습
+
+        return personRows(view, torso);
+      },
+      act: function (c) {
+        const roll = Math.random();
+
+        if (roll < 0.4) {
+          c.view.blink = true;
+          paintCustomer(c);
+          customerLater(c, function () { c.view.blink = false; paintCustomer(c); }, 160);
+        } else if (roll < 0.8) {                              // 자세를 바꿔요
+          c.view.posture = 1 - c.view.posture;
+          c.view.tilt = c.view.posture === 1;
+          paintCustomer(c);
+        } else {                                              // 잠깐 테이블 쪽을 내려다봐요
+          c.view.up = false;
+          c.view.eyeX = 0;
+          paintCustomer(c);
+          customerLater(c, function () {
+            c.view.up = true;
+            c.view.eyeX = c.view.homeX;
+            paintCustomer(c);
+          }, 2200);
+        }
+      }
+    };
+
+    // 책 읽는 손님도 다른 손님과 같은 방식으로 그려요 (눈 돌리기, 미소 등을 쓸 수 있어요)
+    CUSTOMER_TYPES.reader.palette = function () {
+      return personPalette(function () {
+        return {
+          b: pickOne(["#8a3a3a", "#3a5a8a", "#5a7a3a"]),
+          p: "#efe6d2",
+          l: "#9a8f7a",
+          q: "#7a6f5a"
+        };
+      });
+    };
+
+    CUSTOMER_TYPES.reader.newView = function () {
+      return { page: 0, turning: false, blink: false, up: false, eyeX: 0, tilt: false };
+    };
+
+    CUSTOMER_TYPES.reader.rows = function (view) {
+      const plainRow = ".cccccccccccc.";
+      const torso = [
+        "..cccccccccc..",
+        plainRow,
+        ".ccpppqqpppcc.",
+        ".ccplpqqplpcc.",
+        ".ccbbbbbbbbcc.",
+        plainRow,
+        plainRow
+      ];
+
+      if (view.turning) {                       // 책장이 살짝 올라온 모습
+        torso[1] = ".cccccccpppcc.";
+        torso[2] = ".ccpppqqqqqcc.";
+      } else if (view.page === 1) {             // 다음 쪽의 글줄
+        torso[3] = ".ccpplqqlppcc.";
+      }
+      return personRows(view, torso);
+    };
+
+    // ---------- 고양이와 손님 ----------
+    // 손님의 가운데 x 위치, 고양이의 가운데 x 위치 (cqw)
+    function customerCenter(c) {
+      return c.seat.x + 3.25;
+    }
+
+    function catCenter(cat) {
+      const hop = cat === hopCat && hopCatDown ? -11.5 : 0;      // 치즈냥이 바닥에 내려와 있을 때
+      return parseFloat(cat.el.style.left) + cat.dx + hop + parseFloat(cat.el.style.width) / 2;
+    }
+
+    // 손님이 근처 고양이를 알아보고 바라봐요 (고양이가 자고 있으면 미소를 지어요)
+    function customerNotices() {
+      const options = [];
+
+      customers.forEach(function (c) {
+        if (c.busy) return;
+        cats.forEach(function (cat) {
+          if (Math.abs(catCenter(cat) - customerCenter(c)) < 24) options.push({ c: c, cat: cat });
+        });
+      });
+      if (options.length === 0) return 0;
+
+      const pick = pickOne(options);
+      const c = pick.c;
+      const cat = pick.cat;
+      const saved = { eyeX: c.view.eyeX, up: c.view.up };
+      const lookTime = randomBetween(2800, 5000);
+
+      c.busy = true;
+      c.view.eyeX = catCenter(cat) > customerCenter(c) ? 1 : -1;   // 고양이가 있는 쪽으로
+      c.view.up = cat !== cats[3];                                  // 바닥 고양이면 아래쪽을 봐요
+      c.view.smile = !cat.awake;                                    // 자고 있으면 미소
+      paintCustomer(c);
+
+      customerLater(c, function () {
+        c.view.eyeX = saved.eyeX;
+        c.view.up = saved.up;
+        c.view.smile = false;
+        c.busy = false;
+        paintCustomer(c);
+      }, lookTime);
+      return lookTime + 500;
+    }
+
+    // 바닥 고양이가 손님 옆으로 다가와 앉고, 손님이 내려다보며 미소 지어요 (가끔 쓰다듬어요)
+    function catVisitsCustomer() {
+      const cat = cats[3];
+      if (reduceMotion || !awakeFree(cat)) return 0;
+
+      const options = customers.filter(function (c) {
+        return !c.busy && (c.seat === SEATS[1] || c.seat === SEATS[2]);
+      });
+      if (options.length === 0) return 0;
+
+      const c = pickOne(options);
+      const catOnRight = c.seat === SEATS[1];             // 가운데 의자면 고양이는 오른쪽 옆에, 오른쪽 의자면 왼쪽 옆에
+      const walk = walkCat(cat, catOnRight ? 0 : 21);     // 이미 그 자리에 있으면 걷지 않아요
+      const arrive = walk + 700;
+      const stay = 6500;
+      const saved = { eyeX: c.view.eyeX, up: c.view.up };
+      const dir = catOnRight ? 1 : -1;
+
+      c.busy = true;
+      dailyLater(function () { cat.busy = true; }, arrive);
+
+      customerLater(c, function () {                      // 고양이가 오면 내려다보며 미소
+        c.view.eyeX = dir;
+        c.view.up = false;
+        c.view.smile = true;
+        paintCustomer(c);
+      }, arrive);
+
+      if (Math.random() < 0.6) {                          // 팔을 아래로 뻗어 쓰다듬어요
+        customerLater(c, function () { c.view.pet = dir; paintCustomer(c); }, arrive + 1500);
+        customerLater(c, function () { c.view.pet = 0; paintCustomer(c); }, arrive + 4200);
+      }
+
+      customerLater(c, function () {
+        c.view.eyeX = saved.eyeX;
+        c.view.up = saved.up;
+        c.view.smile = false;
+        c.view.pet = 0;
+        c.busy = false;
+        paintCustomer(c);
+      }, arrive + stay);
+      dailyLater(function () { cat.busy = false; }, arrive + stay);
+
+      return arrive + stay + 1000;
+    }
+
+    // 둘 중 하나를 골라요 (못 하는 상황이면 다른 것을 해요)
+    function catCustomerDay() {
+      const first = Math.random() < 0.65 ? customerNotices : catVisitsCustomer;
+      const second = first === customerNotices ? catVisitsCustomer : customerNotices;
+      return first() || second();
+    }
+
+    scheduleAmbient(catCustomerDay, 75, 200, 60);   // 최소 간격, 최대 간격, 처음까지 (초)
+
+    restoreVisitors();   // 새로고침 전에 앉아 있던 손님들 다시 앉히기
+
+    // ---------- 포모도로 타이머 ----------
+    const REST_FOR = { 25: 5, 50: 10 };  // 집중 시간(분) : 그때의 휴식 시간(분)
+    let focusMinutes = 25;               // 지금 선택한 집중 시간(분)
+    const SECONDS_PER_MINUTE = location.search.includes("fast") ? 1 : 60;  // ?fast를 붙이면 테스트용으로 빨라져요
+    function durationOf(m) { return (m === "focus" ? focusMinutes : REST_FOR[focusMinutes]) * SECONDS_PER_MINUTE; }
+
+    let mode = "focus";                  // "focus" 또는 "rest"
+    let remaining = durationOf("focus");     // 남은 초
+    let endTime = null;                  // 끝나는 시각
+    let timerId = null;                  // 돌아가는 중이면 값이 있어요
+    let done = getDay(todayKey()).sessions;  // 오늘 완료한 집중 횟수 (저장된 기록에서 불러와요)
+
+    const timeEl = document.getElementById("time");
+    const statusEl = document.getElementById("status");
+    const startBtn = document.getElementById("startBtn");
+    const doneEl = document.getElementById("done");
+    const tabFocus25 = document.getElementById("tabFocus25");
+    const tabFocus50 = document.getElementById("tabFocus50");
+    const tabBreak = document.getElementById("tabBreak");
+
+    // 초를 "25:00" 모양으로 바꾸기
+    function format(seconds) {
+      const m = String(Math.floor(seconds / 60)).padStart(2, "0");
+      const s = String(seconds % 60).padStart(2, "0");
+      return m + ":" + s;
+    }
+
+    // 화면 갱신
+    function render() {
+      const label = mode === "focus" ? "Focus" : "Break";
+
+      timeEl.textContent = format(remaining);
+      document.title = format(remaining) + " · " + label;
+      doneEl.textContent = done;
+      startBtn.textContent = timerId ? "Pause" : (remaining < durationOf(mode) ? "Resume" : "Start");
+      tabFocus25.classList.toggle("active", mode === "focus" && focusMinutes === 25);
+      tabFocus50.classList.toggle("active", mode === "focus" && focusMinutes === 50);
+      tabBreak.textContent = "Break " + REST_FOR[focusMinutes] + "m";
+      tabBreak.classList.toggle("active", mode === "rest");
+
+      if (mode === "focus") {
+        statusEl.textContent = timerId ? "Shh… the cats are napping" : "Ready to focus?";
+      } else {
+        statusEl.textContent = timerId ? "Sip, stretch, and relax" : "Time for a little break!";
+      }
+    }
+
+    function stopTimer() {
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+    }
+
+    // 모드 바꾸기 (집중 <-> 휴식)
+    function setMode(newMode) {
+      stopTimer();
+      mode = newMode;
+      remaining = durationOf(mode);
+      updateCats();
+      render();
+    }
+
+    // 시작 / 일시정지
+    function toggleTimer() {
+      if (timerId) {
+        remaining = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+        stopTimer();
+        catsPause();
+      } else {
+        // 끝나는 시각을 기록해 두면 다른 탭을 봐도 시간이 정확해요
+        endTime = Date.now() + remaining * 1000;
+        timerId = setInterval(tick, 250);
+        catsStart();
+      }
+      render();
+    }
+
+    // 0.25초마다 남은 시간 확인
+    function tick() {
+      remaining = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+      render();
+
+      if (remaining <= 0) {
+        finish();
+      }
+    }
+
+    // 시간이 다 됐을 때
+    function finish() {
+      playChime(mode === "focus" ? "glass" : "bell");
+
+      const endedAt = endTime;  // 이번 세션이 끝난 시각 (같은 세션이 두 번 기록되지 않게 확인용)
+
+      if (mode === "focus") {
+        saveRecord("focus", focusMinutes, endedAt);
+        done = getDay(todayKey()).sessions;
+        catEvent = focusMinutes === 50 ? "longFocusDone" : "focusDone";
+        setMode("rest");
+      } else {
+        saveRecord("rest", REST_FOR[focusMinutes], endedAt);
+        catEvent = "restDone";
+        setMode("focus");
+      }
+
+      renderRecord();
+    }
+
+    // ---------- 알림음: 집중이 끝나면 유리잔 소리, 휴식이 끝나면 고양이 방울 소리 ----------
+    let chimeCtx = null;
+
+    // 소리를 낼 준비 (폰에서는 버튼을 누를 때 미리 해 둬야 소리가 나요)
+    function getChimeCtx() {
+      try {
+        if (!chimeCtx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          chimeCtx = new AudioCtx();
+        }
+        if (chimeCtx.state === "suspended") chimeCtx.resume();
+        return chimeCtx;
+      } catch (error) {
+        return null;  // 소리를 낼 수 없어도 타이머는 계속돼요
+      }
+    }
+
+    function unlockChime() {
+      getChimeCtx();
+    }
+
+    // 소리 한 번 내기: 맑은 음 여러 개를 겹치고 빠르게 줄여서 유리나 방울 소리를 만들어요
+    function strike(ctx, out, start, freq, partials, volume) {
+      partials.forEach(function (p) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const end = start + p.decay;
+
+        osc.type = "sine";
+        osc.frequency.value = freq * p.ratio;
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(volume * p.level, start + 0.004);
+        gain.gain.exponentialRampToValueAtTime(0.0001, end);
+
+        osc.connect(gain);
+        gain.connect(out);
+        osc.start(start);
+        osc.stop(end + 0.05);
+      });
+    }
+
+    // 각 소리의 구성: ratio 음높이 배수, level 세기, decay 사라지는 데 걸리는 시간(초)
+    const GLASS = [
+      { ratio: 1, level: 1, decay: 1.0 },
+      { ratio: 2.32, level: 0.45, decay: 0.55 },
+      { ratio: 4.25, level: 0.2, decay: 0.3 }
+    ];
+    const BELL = [
+      { ratio: 1, level: 1, decay: 0.45 },
+      { ratio: 2.76, level: 0.5, decay: 0.3 },
+      { ratio: 5.4, level: 0.25, decay: 0.18 }
+    ];
+
+    // 컵을 테이블에 내려놓는 소리 "톡"
+    function playCupTap(ctx, out, t) {
+      // 몸통 소리: 짧고 둥근 소리 (음높이가 빠르게 내려가요)
+      const body = ctx.createOscillator();
+      const bodyGain = ctx.createGain();
+      body.type = "sine";
+      body.frequency.setValueAtTime(520, t);
+      body.frequency.exponentialRampToValueAtTime(300, t + 0.07);
+      bodyGain.gain.setValueAtTime(0.0001, t);
+      bodyGain.gain.linearRampToValueAtTime(0.3, t + 0.004);
+      bodyGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+      body.connect(bodyGain);
+      bodyGain.connect(out);
+      body.start(t);
+      body.stop(t + 0.18);
+
+      // 컵 바닥이 닿는 순간의 아주 짧은 마찰음
+      const length = Math.floor(ctx.sampleRate * 0.03);
+      const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < length; i++) {
+        data[i] = (Math.random() * 2 - 1) * (1 - i / length);
+      }
+      const click = ctx.createBufferSource();
+      click.buffer = buffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.value = 2800;
+      filter.Q.value = 1.2;
+      const clickGain = ctx.createGain();
+      clickGain.gain.value = 0.12;
+      click.connect(filter);
+      filter.connect(clickGain);
+      clickGain.connect(out);
+      click.start(t);
+
+      // 도자기가 살짝 울리는 소리
+      strike(ctx, out, t, 1450, [
+        { ratio: 1, level: 1, decay: 0.18 },
+        { ratio: 2.4, level: 0.3, decay: 0.08 }
+      ], 0.06);
+    }
+
+    function playChime(kind) {
+      const ctx = getChimeCtx();
+      if (!ctx) return;
+
+      const out = ctx.createGain();
+      out.gain.value = 0.5;                  // 전체 소리 크기 (더 작게 하려면 숫자를 줄여요)
+      out.connect(ctx.destination);
+      const t = ctx.currentTime + 0.05;
+
+      if (kind === "glass") {
+        strike(ctx, out, t, 1568, GLASS, 0.22);          // 띠링
+        strike(ctx, out, t + 0.34, 2093, GLASS, 0.22);   // 띠링 (한 음 높게)
+      } else {
+        playCupTap(ctx, out, t);                        // 톡
+      }
+    }
+
+    startBtn.addEventListener("click", unlockChime);
+
+    // (예전 알림음: 지금은 쓰지 않아요)
+    function beep() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+
+        [660, 880].forEach(function (freq, i) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "square";
+          osc.frequency.value = freq;
+          gain.gain.value = 0.05;
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + i * 0.25);
+          osc.stop(ctx.currentTime + i * 0.25 + 0.2);
+        });
+      } catch (error) {
+        // 소리를 낼 수 없어도 타이머는 계속돼요
+      }
+    }
+
+    startBtn.addEventListener("click", toggleTimer);
+    document.getElementById("resetBtn").addEventListener("click", function () { setMode(mode); });
+    tabFocus25.addEventListener("click", function () { focusMinutes = 25; setMode("focus"); });
+    tabFocus50.addEventListener("click", function () { focusMinutes = 50; setMode("focus"); });
+    tabBreak.addEventListener("click", function () { setMode("rest"); });
+
+    // ---------- 로파이 라디오 (저장해 둔 영상 중 랜덤 재생) ----------
+    let volume = 0.4;
+    const lofiBtn = document.getElementById("lofiBtn");
+    const nextBtn = document.getElementById("nextBtn");
+
+    // playlist.js에 적어 둔 링크에서 영상 ID 뽑기
+    function getVideoId(link) {
+      try {
+        const url = new URL(String(link).trim());
+        let id = null;
+
+        if (url.hostname.includes("youtu.be")) {
+          id = url.pathname.split("/")[1];
+        } else if (url.hostname.includes("youtube.com")) {
+          id = url.searchParams.get("v");
+
+          if (!id) {
+            const m = url.pathname.match(/^\/(?:live|embed|shorts)\/([\w-]+)/);
+            if (m) id = m[1];
+          }
+        }
+
+        return id && /^[\w-]{11}$/.test(id) ? id : null;
+      } catch (error) {
+        return null;
+      }
+    }
+
+    const links = typeof PLAYLIST === "undefined" ? [] : PLAYLIST;
+    const videoIds = links.map(getVideoId).filter(Boolean);
+
+    let ytPlayer = null;     // 유튜브 플레이어
+    let ytReady = false;     // 플레이어가 준비됐는지
+    let ytLoading = false;   // 유튜브 도구를 불러오는 중인지
+    let ytPlaying = false;   // 재생 중인지
+    let ytCurrent = null;    // 지금 불러온 영상 ID
+    let ytErrors = 0;        // 연속으로 재생에 실패한 횟수
+
+    // 방금 튼 영상을 빼고 랜덤으로 하나 고르기
+    function pickRandom(excludeId) {
+      let candidates = videoIds.filter(function (id) { return id !== excludeId; });
+      if (candidates.length === 0) candidates = videoIds;
+      return candidates[Math.floor(Math.random() * candidates.length)];
+    }
+
+    function updateButton() {
+      lofiBtn.textContent = ytPlaying ? "Pause Lofi" : "Play Lofi";
+      lofiBtn.classList.toggle("on", ytPlaying);
+    }
+
+    // 영상 하나 틀기
+    function startVideo(id) {
+      ytCurrent = id;
+
+      if (ytPlayer && ytReady) {
+        ytPlayer.loadVideoById(id);
+        ytPlayer.setVolume(Math.round(volume * 100));
+      } else if (!ytPlayer && !ytLoading) {
+        ytLoading = true;
+        const tag = document.createElement("script");
+        tag.src = "https://www.youtube.com/iframe_api";
+        document.head.appendChild(tag);
+      }
+    }
+
+    // 유튜브 도구가 준비되면 플레이어 만들기
+    window.onYouTubeIframeAPIReady = function () {
+      ytPlayer = new YT.Player("ytBox", {
+        width: 200,
+        height: 200,
+        videoId: ytCurrent,
+        playerVars: { playsinline: 1, controls: 0, rel: 0 },
+        events: {
+          onReady: function (e) {
+            ytReady = true;
+            e.target.setVolume(Math.round(volume * 100));
+            e.target.playVideo();
+          },
+          onStateChange: function (e) {
+            ytPlaying = e.data === 1 || e.data === 3;  // 1 재생 중, 3 불러오는 중
+            if (e.data === 1) ytErrors = 0;
+            updateButton();
+
+            if (e.data === 0) {                        // 영상이 끝나면 다른 영상으로
+              startVideo(pickRandom(ytCurrent));
+            }
+          },
+          onError: function () {
+            ytErrors = ytErrors + 1;
+
+            if (ytErrors >= videoIds.length) {
+              ytPlaying = false;
+              ytErrors = 0;
+              updateButton();
+              alert("Hmm, none of the videos would play. Please check the links in playlist.js.");
+            } else {
+              startVideo(pickRandom(ytCurrent));       // 안 되는 영상은 건너뛰어요
+            }
+          }
+        }
+      });
+    };
+
+    // 영상이 하나도 없을 때
+    function hasVideos() {
+      if (videoIds.length === 0) {
+        alert("No lofi tracks yet! Add a few video links to playlist.js.");
+        return false;
+      }
+      return true;
+    }
+
+    // 재생 / 정지 버튼
+    lofiBtn.addEventListener("click", function () {
+      if (!hasVideos()) return;
+
+      if (ytPlaying) {
+        ytPlayer.pauseVideo();
+      } else if (ytPlayer && ytReady && ytCurrent) {
+        ytPlayer.playVideo();                          // 멈췄던 영상을 이어서
+      } else {
+        startVideo(pickRandom(null));
+      }
+    });
+
+    // 다음 곡 버튼
+    nextBtn.addEventListener("click", function () {
+      if (!hasVideos()) return;
+      startVideo(pickRandom(ytCurrent));
+    });
+
+    // 볼륨
+    document.getElementById("vol").addEventListener("input", function (e) {
+      volume = e.target.value / 100;
+      if (ytReady) ytPlayer.setVolume(Math.round(volume * 100));
+    });
+
+    updateCats();  // 처음에는 고양이들이 눈을 뜨고 있어요
+    render();
+    renderRecord();
+  </script>
+</body>
+</html>
